@@ -68,6 +68,7 @@ const GLOBAL_HMAP_HEIGHT : usize = (GLOBAL_AREA_HEIGHT / HMAP_RES) as usize;
 
 //CURRENT FIRING ORDER 
 //BL->FRONT-BR - DATE: 10/12/26 : JOE
+const ZED_INDEX : usize = 1;
 
 
 //CALIB POS TO WORLD TRANSFORM -----------------
@@ -352,6 +353,11 @@ impl SystemController{
     fn workspace_transform(&self, pcl_list : &mut Vec<PointCloud>){
 
         for (i ,pcl) in pcl_list.iter_mut().enumerate(){  
+
+            //Decimate the zed pointcloud as it is 10x bigger than the realsense?
+            if i == ZED_INDEX{
+                pcl.decimation_filter(10);
+            }
     
 
             // Positions in metres
