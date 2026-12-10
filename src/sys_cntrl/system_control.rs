@@ -83,18 +83,18 @@ const FRONT_SPOKE_TRANSFORM : Matrix4<f32> = matrix![-0.9969553412886294, 0.0693
 0.0, 0.0, 0.0, 1.0;];
 
 
-
-
 const BACK_SPOKE_L_TRANSFORM : Matrix4<f32> = matrix![0.4061546551137977, -0.8633232176635991, 0.2995186437809203, -0.1326027785432021;
 0.9133774742278682, 0.373520740185209, -0.1619377850429401, 0.2775142404911678;
 0.02792822412026797, 0.3393453675747813, 0.9402471673996283, -0.6375125288569625;
 0.0, 0.0, 0.0, 1.0;];
 
 
+
 const BACK_SPOKE_R_TRANSFORM : Matrix4<f32> = matrix![0.5707233365187439, 0.760090144160619, -0.3107054005047255, 0.38761285303975884;
 -0.8211123230750562, 0.5315100476237223, -0.20801832171545126, 0.38218056579424936;
 0.007030366078466955, 0.3738449438268727, 0.9274645717912277, -0.6244349374702609;
 0.0, 0.0, 0.0, 1.0;];
+
 
 
 
@@ -126,7 +126,7 @@ const FORCE_TO_BR_CAM : Matrix4<f32> = matrix![-0.6934248454493084, -0.655306751
 0.0, 0.0, 0.0, 1.0;];
 
 
-const T_LC_CAM :[Matrix4<f32>; 3] = [FORCE_TO_BL_CAM, FORCE_TO_BR_CAM, FORCE_TO_FRONT_CAM];
+const T_LC_CAM :[Matrix4<f32>; 3] = [FORCE_TO_BL_CAM,  FORCE_TO_FRONT_CAM, FORCE_TO_BR_CAM];
 
 
 ///TCP POINT TO FORCE SENSOR POINT TRANSFORM - DEFINED IN THE CURRENT TCP FRAME
@@ -159,7 +159,7 @@ const BR_FINE_TUNE : Matrix4<f32> = matrix![1.0, 0.0, 0.0, 0.0;
                                                0.0, 0.0, 1.0, 0.0;
                                                0.0, 0.0, 0.0, 1.0];
 
-const FINE_TUNES:[Matrix4<f32>; 3] = [BL_FINE_TUNE, BR_FINE_TUNE, FRONT_FINE_TUNE];
+const FINE_TUNES:[Matrix4<f32>; 3] = [BL_FINE_TUNE, FRONT_FINE_TUNE, BR_FINE_TUNE] ;
 
 
 
@@ -168,7 +168,7 @@ const FRONT_SPOKE_CROP : [f32;6] = [-0.5, 0.5, -0.5, 0.5, -999.0, 999.0];
 const BACK_SPOKE_L_CROP : [f32;6] = [-0.5, 0.5, -0.5, 0.5, -999.0, 999.0];
 const BACK_SPOKE_R_CROP : [f32;6] = [-0.5, 0.5, -0.5, 0.5, -999.0, 999.0];
 
-const CROP_LIST : [[f32;6];3] = [BACK_SPOKE_L_CROP, BACK_SPOKE_R_CROP, FRONT_SPOKE_CROP];
+const CROP_LIST : [[f32;6];3] = [BACK_SPOKE_L_CROP, FRONT_SPOKE_CROP, BACK_SPOKE_R_CROP];
 
 
 impl SystemController{
@@ -395,12 +395,12 @@ impl SystemController{
 
             //println!("Final transform: {}", T_world_curr);
 
-
             pcl.transform_with(&T_world_curr);         
 
             
 
         }
+
 
         info!("Pointclouds transformed")
 
