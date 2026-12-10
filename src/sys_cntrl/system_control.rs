@@ -4,6 +4,7 @@ use rustgeomapping::depth_cam::{CamType, DepthCam};
 
 
 use rustgeomapping::data_types::heightmap::Heightmap;
+use rustgeomapping::data_types::unc_heightmap::UncHeightmap;
 use rustgeomapping::data_types::pointcloud::PointCloud;
 use rustgeomapping::data_types::intrinsic_info::IntrinsicInfo;
 use rustgeomapping::computer_vision::{get_extrinsic_inv_from_aruco_4x4_250, get_extrinsic_inv_from_board};
@@ -39,8 +40,12 @@ const SERIAL : bool = false;
 pub struct SystemController{
     ///The camera objects that are plugged in 
     cameras : Vec<Arc<Mutex<CamType>>>,
+    
     ///The current heightmap of the system
-    global_hmap : Heightmap,
+    global_hmap : Option<Heightmap>,
+
+    ///A heightmap that also tracks the variance of each cell
+    global_unc_hmap : Option<UncHeightmap>,
 
     //Current position (tcp mm from the base of the robot)
     curr_pos : [f32; 3],
@@ -236,17 +241,25 @@ impl SystemController{
         info!("{} realsense cams detected", realsense_cnt);
         info!("{} zed cams detected", zed_cnt);
 
+        /*
         let mut global_hmap = Heightmap::new(GLOBAL_HMAP_WIDTH, GLOBAL_HMAP_HEIGHT);
         global_hmap.set_lower_coord_bounds([0.0, 0.0]);
         global_hmap.set_upper_coord_bounds([1.0, 1.0]);
         global_hmap.set_all_cells(f32::NAN);
 
         info!("Global heightmap created");
+        */
+
+        let mut global_uncmap = UncHeightmap::new(GLOBAL_HMAP_WIDTH, GLOBAL_HMAP_HEIGHT);
+        global_uncmap.hmap.set_lower_coord_bounds([0.0, 0.0]);
+        global_uncmap.hmap.set_upper_coord_bounds([1.0, 1.0]);
+        global_uncmap.hmap.set_all_cells(f32::NAN);
 
 
         Ok(SystemController{
             cameras : connected_cams,
-            global_hmap,
+            global_hmap : None,
+            global_unc_hmap : Some(global_unmap),
             curr_pos : [0.0, 0.0, 0.0],
             curr_ori : [0.0, 0.0, 0.0, 0.0]
         })
@@ -317,6 +330,49 @@ impl SystemController{
             }
         }
         Ok(pcls)
+
+    }
+
+    ///Fire all depth cameras at the same time and get the uncertainty
+    pub fn async_fire_all_kalman(&mut self) -> Result<(Vec<PointCloud>, Vec<Vec<f32>>) , anyhow::Error>{
+
+
+        let results: Vec<Result<(PointCloud, Vec<f32>), anyhow::Error>> = std::thread::scope(|s| {
+            let handles: Vec<_> = self
+                .cameras
+                .iter()
+                .map(|cam| {
+                    s.spawn(move || -> Result<(PointCloud, Vec<f32>), anyhow::Error> {
+                        let mut cam = cam
+                            .lock()
+                            .map_err(|e| anyhow::anyhow!("Failed to get cam lock - {e}"))?;
+                        //println!("Acquired cam lock");
+                        cam.take_pcl_w_uncertainty()
+                    })
+                })
+                .collect();
+
+            handles
+                .into_iter()
+                .map(|h| h.join().unwrap_or_else(|_| Err(anyhow::anyhow!("Thread panicked"))))
+                .collect()
+        });
+
+        let mut pcls: Vec<PointCloud> = Vec::new();
+        let mut uncs : Vec<Vec<f32>> = Vec::new();
+        for res in results {
+            match res {
+                Ok((pcl, unc)) => {
+                    //println!("pcl captured");
+                    pcl.push(pcl);
+                    uncs.push(unc);
+                }
+                Err(e) => println!("Capture error! - {e}"),
+            }
+        }
+
+        Ok((pcls, uncs))
+
 
     }
 
@@ -479,44 +535,17 @@ impl SystemController{
                         }else{
                             //Only fire all cameras if the main system has sent a pos string - stops the and doesnt risk file being read while incomplete                      
                        
-                            //Fire all cameras
-                            let mut pcl_list = if SERIAL{
-                                
-                                self.fire_all_cams()?
-                            }else{
-
-                                self.async_fire_all()?
-                            };
-
-
-                            //Crop the point cloud
-                            self.standard_crop(&mut pcl_list);
-
-                            //Go through each point cloud and transform it to the work space
-                            self.workspace_transform(&mut pcl_list);    
-
-                            if PCL_DEBUG{
-                                for pcl in &pcl_list{
-                                    let fp = format!("../../out/pcl_{}", pcl_cnt);
-                                    pcl.save_to_file(&fp);
-                                    pcl_cnt += 1;
-                                }
+                       
+                            if let Some(hmap) = self.global_hmap{
+                               self.hmap_create_and_place(HMAP_DEBUG)?;
                             }
 
+                            if let Some(uncmap) = self.global_unc_hmap{
 
-                            //Group the pointclouds and turn them into a heightmap - resolution based on desired resolution
-                            let local_hmap = Heightmap::create_from_pcl_list_with_res(pcl_list, HMAP_RES)?;
-                            info!("Local heightmap created");;
+                                self.uncmap_create_and_lace(HMAP_DEBUG, false)?;
 
-                            if HMAP_DEBUG{
-                                let fp = format!("../../out/hmap_{}", hmap_cnt);
-                                    local_hmap.save_to_file(&fp);
-                                    hmap_cnt += 1;
-                            }
+                            }      
 
-                            
-                            //Slot the heightmap into the global heightmap
-                            let hmap_updated = self.global_hmap.update_section(local_hmap);
 
                             match hmap_updated{
                                 Ok(_) =>{
@@ -526,13 +555,16 @@ impl SystemController{
                                     error!("Failed to update heightmap - {}", e)
                                 }
                             }
-                            
 
+                            let hmap_to_send = if self.global_hmap.is_some(){
+                                self.global_hmap.unwrap().clone()
+                            }else if self.global_unc_hmap.is_some(){
+                                self.global_unc_hmap.hmap.clone()
+                            }else{
+                                panic!("Neither heightmap initialised")
+                            };
 
-                            //Update the current heightmap file
-                            //self.global_hmap.save_to_file(HMAP_FP)?;
-
-                            let flattened_cells = self.global_hmap.get_flattened_cells()?;                            
+                            let flattened_cells = hmap_to_send.get_flattened_cells()?;                            
                             //Turn the list of floats into a list of bytes
                             let bytes : Vec<u8> = flattened_cells.into_iter().flat_map(|i| i.to_be_bytes()).collect();
 
@@ -577,6 +609,58 @@ impl SystemController{
 
             Ok(())
         }
+
+    
+    //Capture a regular heightmap and send it as part of the global heightmap
+    fn hmap_create_and_place(&mut self, hmap_debug : bool) -> Result<(), anyhow::Error>{
+        //Fire all the cameras
+        self.async_fire_all()?;
+
+        //Crop the point cloud
+        self.standard_crop(&mut pcl_unc_list.0);
+
+        //Go through each point cloud and transform it to the work space
+        self.workspace_transform(&mut pcl_unc_list.0);    
+
+
+        let local_hmap = Heightmap::create_from_pcl_list_with_res(pcl_list, HMAP_RES)?;
+
+        //Slot the heightmap into the global heightmap
+        let hmap_updated = self.global_hmap.update_section(local_hmap.hmap);
+
+        if hmap_debug{
+            let fp = format!("../../out/hmap_{}", hmap_cnt);
+            local_hmap.save_to_file(&fp);
+            hmap_cnt += 1;
+        }
+
+
+        info!("Local heightmap created");
+
+        Ok(())
+
+    }
+
+    fn uncmap_create_and_lace(&mut self, hmap_debug : bool, var_debug : bool) -> Result<(),anyhow::Error>{
+
+
+        let mut pcl_unc_list = self.async_fire_all_kalman()?;
+
+        //Crop the point cloud
+        self.standard_crop(&mut pcl_unc_list.0);
+
+        //Go through each point cloud and transform it to the work space
+        self.workspace_transform(&mut pcl_unc_list.0);  
+
+
+        //Create the local map with variance
+        let local_hmap = UncHeightmap::create_from_list(pcl_unc_list.0, pcl_unc_list.1, HMAP_RES)?;
+
+        //Update the global map
+        self.global_unc_hmap.unwrap().kalman_update_section(local_hmap);
+
+        Ok(())
+    }
 
     
     ///A loop that constantly saves pointclouds - without transforming them
