@@ -355,9 +355,9 @@ impl SystemController{
         for (i ,pcl) in pcl_list.iter_mut().enumerate(){  
 
             //Decimate the zed pointcloud as it is 10x bigger than the realsense?
-            if i == ZED_INDEX{
-                pcl.decimation_filter(10);
-            }
+            //if i == ZED_INDEX{
+            //    pcl.decimation_filter(10);
+           // }
     
 
             // Positions in metres
