@@ -535,64 +535,66 @@ impl SystemController{
                     }
 
                     //Assume other messages are position/orientation instructions
-                    _ => {if !self.parse_pos_ori(inp).is_ok(){
-                            //println!(">{}", inp);
-                            //println!(">Invalid pos/ori string")
-                        }else{
-                            //Only fire all cameras if the main system has sent a pos string - stops the and doesnt risk file being read while incomplete                      
-                       
-                       
-                            //Create a heightmap based on the type of mapping we want to do
-                            if let Some(ref hmap) = self.global_hmap{
-                               self.hmap_create_and_place(HMAP_DEBUG, &mut hmap_cnt)?;
-                               info!("Global heightmap updated")
-                            }
-
-                            if let Some(ref uncmap) = self.global_unc_hmap{
-                                self.uncmap_create_and_lace(HMAP_DEBUG, false)?;
-                                info!("Global uncmap updated")
-                            }      
-
-                            
-                            let hmap_to_send = if self.global_hmap.is_some(){
-                                self.global_hmap.as_ref().unwrap().clone()
-                            }else if self.global_unc_hmap.is_some(){
-                                self.global_unc_hmap.as_ref().unwrap().hmap.clone()
+                    _ => {
+                                eprintln!("received pose: {inp:?}");
+                            if !self.parse_pos_ori(inp).is_ok(){
+                                eprintln!("pose parse failed: {e:?}");
                             }else{
-                                panic!("Neither heightmap initialised")
-                            };
-
-                            let flattened_cells = hmap_to_send.get_flattened_cells()?;                            
-                            //Turn the list of floats into a list of bytes
-                            let bytes : Vec<u8> = flattened_cells.into_iter().flat_map(|i| i.to_be_bytes()).collect();
-
-                            //Tell the main system how many pckets there will be 
-                            const PACKET_SIZE : usize = 512;
-                            let no_of_packets = bytes.len().div_ceil(PACKET_SIZE);
-
-                            stream.send(no_of_packets.to_string().as_bytes())?;
-                            info!("Number of packets communicated to host pc");
-
-                            for chunk in bytes.chunks(PACKET_SIZE) {
-                                stream.send(chunk)?;
-
-                                // Wait for packet confirmation
-                                let mut ack = [0u8; 10];
-                                loop {
-                                    let n = stream.recv(&mut ack)?;
-                                    if &ack[..n] == b"NEXT" {
-                                        break;
-                                    }
+                                //Only fire all cameras if the main system has sent a pos string - stops the and doesnt risk file being read while incomplete                      
+                                eprintln!("Building map...");
+                        
+                                //Create a heightmap based on the type of mapping we want to do
+                                if let Some(ref hmap) = self.global_hmap{
+                                self.hmap_create_and_place(HMAP_DEBUG, &mut hmap_cnt)?;
+                                info!("Global heightmap updated")
                                 }
-                            }                            
-                            
 
-                            info!("Packets sent");
+                                if let Some(ref uncmap) = self.global_unc_hmap{
+                                    self.uncmap_create_and_lace(HMAP_DEBUG, false)?;
+                                    info!("Global uncmap updated")
+                                }      
 
-                            self.log_cam_pos_est();
-                            
+                                eprintln!("Map ready");
+                                
+                                let hmap_to_send = if self.global_hmap.is_some(){
+                                    self.global_hmap.as_ref().unwrap().clone()
+                                }else if self.global_unc_hmap.is_some(){
+                                    self.global_unc_hmap.as_ref().unwrap().hmap.clone()
+                                }else{
+                                    panic!("Neither heightmap initialised")
+                                };
 
-                        };  
+                                let flattened_cells = hmap_to_send.get_flattened_cells()?;                            
+                                //Turn the list of floats into a list of bytes
+                                let bytes : Vec<u8> = flattened_cells.into_iter().flat_map(|i| i.to_be_bytes()).collect();
+
+                                //Tell the main system how many pckets there will be 
+                                const PACKET_SIZE : usize = 512;
+                                let no_of_packets = bytes.len().div_ceil(PACKET_SIZE);
+
+                                stream.send(no_of_packets.to_string().as_bytes())?;
+                                info!("Number of packets communicated to host pc");
+
+                                for chunk in bytes.chunks(PACKET_SIZE) {
+                                    stream.send(chunk)?;
+
+                                    // Wait for packet confirmation
+                                    let mut ack = [0u8; 10];
+                                    loop {
+                                        let n = stream.recv(&mut ack)?;
+                                        if &ack[..n] == b"NEXT" {
+                                            break;
+                                        }
+                                    }
+                                }                            
+                                
+
+                                info!("Packets sent");
+
+                                self.log_cam_pos_est();
+                                
+
+                            };  
                     }     
             
                     
