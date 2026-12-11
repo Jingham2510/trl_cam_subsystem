@@ -460,9 +460,18 @@ fn command_handler(mut config_manager : ConfigManager){
 
                         let uncmap = UncHeightmap::create_from_list(unc_pcls.0, unc_pcls.1, 1.0).unwrap();
 
+
+                        println!("Firing all");
+
+                        let unc_pcls = sys_cntrller.async_fire_all_kalman().unwrap();
+
+                        let uncmap2 = UncHeightmap::create_from_list(unc_pcls.0, unc_pcls.1, 1.0).unwrap();
+
+                        uncmap.kalman_update_section(uncmap2).unwrap();
+
                         println!("Saving uncmap");
 
-                        uncmap.hmap.save_to_file("uncmap_test.txt");
+                        uncmap.hmap.save_to_file("../../out/uncmap_test.txt");
 
 
                     }
