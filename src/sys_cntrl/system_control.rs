@@ -444,7 +444,7 @@ impl SystemController{
             
 
 
-            println!("cam delta to calibration cam pos: {}", T_calib_curr);
+            //println!("cam delta to calibration cam pos: {}", T_calib_curr);
 
             //--------------------
         
@@ -456,7 +456,9 @@ impl SystemController{
 
             //println!("Final transform: {}", T_world_curr);
 
-            pcl.transform_with(&T_world_curr);         
+            pcl.transform_with(&T_world_curr);       
+
+            eprintln!("PCLS transformed");  
 
             
 
@@ -550,7 +552,7 @@ impl SystemController{
                                 }
 
                                 if let Some(ref uncmap) = self.global_unc_hmap{
-                                    self.uncmap_create_and_lace(HMAP_DEBUG, false)?;
+                                    self.uncmap_create_and_place(HMAP_DEBUG, false)?;
                                     info!("Global uncmap updated")
                                 }      
 
@@ -635,7 +637,7 @@ impl SystemController{
 
     }
 
-    fn uncmap_create_and_lace(&mut self, hmap_debug : bool, var_debug : bool) -> Result<(),anyhow::Error>{
+    fn uncmap_create_and_place(&mut self, hmap_debug : bool, var_debug : bool) -> Result<(),anyhow::Error>{
 
 
         let mut pcl_unc_list = self.async_fire_all_kalman()?;
@@ -648,10 +650,18 @@ impl SystemController{
 
 
         //Create the local map with variance
-        let local_hmap = UncHeightmap::create_from_list(pcl_unc_list.0, pcl_unc_list.1, HMAP_RES)?;
+        let local_hmap = UncHeightmap::create_from_list(pcl_unc_list.0, pcl_unc_list.1, HMAP_RES);
 
-        //Update the global uncertainty map
-        self.global_unc_hmap.as_mut().unwrap().kalman_update_section(local_hmap);
+        if let Err(e) = local_hmap{
+            eprintln!("unc map error : {}", e);
+        }else{
+
+            //Update the global uncertainty map
+            if let Err(e) = self.global_unc_hmap.as_mut().unwrap().kalman_update_section(local_hmap?){
+                eprintln!("map fitting error: {}", e);
+            }       
+        }
+
 
         Ok(())
     }
