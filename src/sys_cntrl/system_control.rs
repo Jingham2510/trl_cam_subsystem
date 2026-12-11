@@ -518,10 +518,10 @@ impl SystemController{
                     }
 
                     "GLOBAL_SIZE?" =>{       
-                        if let Some(hmap) = self.global_hmap{
+                        if let Some(ref hmap) = self.global_hmap{
                             let size = format!("{},{}", hmap.width(), hmap.height());
                             stream.send(&size.into_bytes())?;
-                        }else if let Some(uncmap) = self.global_unc_hmap{
+                        }else if let Some(ref uncmap) = self.global_unc_hmap{
                             let size = format!("{},{}", uncmap.hmap.width(), uncmap.hmap.height());
                             stream.send(&size.into_bytes())?;
                         }              
@@ -543,21 +543,21 @@ impl SystemController{
                        
                        
                             //Create a heightmap based on the type of mapping we want to do
-                            if let Some(hmap) = self.global_hmap{
+                            if let Some(ref hmap) = self.global_hmap{
                                self.hmap_create_and_place(HMAP_DEBUG, &mut hmap_cnt)?;
                                info!("Global heightmap updated")
                             }
 
-                            if let Some(uncmap) = self.global_unc_hmap{
+                            if let Some(ref uncmap) = self.global_unc_hmap{
                                 self.uncmap_create_and_lace(HMAP_DEBUG, false)?;
                                 info!("Global uncmap updated")
                             }      
 
                             
                             let hmap_to_send = if self.global_hmap.is_some(){
-                                self.global_hmap.unwrap().clone()
+                                self.global_hmap.as_ref().unwrap().clone()
                             }else if self.global_unc_hmap.is_some(){
-                                self.global_unc_hmap.unwrap().hmap.clone()
+                                self.global_unc_hmap.as_ref().unwrap().hmap.clone()
                             }else{
                                 panic!("Neither heightmap initialised")
                             };
@@ -612,7 +612,7 @@ impl SystemController{
     //Capture a regular heightmap and send it as part of the global heightmap
     fn hmap_create_and_place(&mut self, hmap_debug : bool, hmap_cnt : &mut i32) -> Result<(), anyhow::Error>{
         //Fire all the cameras
-        let pcl_list = self.async_fire_all()?;
+        let mut pcl_list = self.async_fire_all()?;
 
         //Crop the point cloud
         self.standard_crop(&mut pcl_list);
@@ -630,7 +630,7 @@ impl SystemController{
         }
 
         //Slot the heightmap into the global heightmap
-        let hmap_updated = self.global_hmap.unwrap().update_section(local_hmap);
+        self.global_hmap.as_mut().unwrap().update_section(local_hmap)?;
 
 
         info!("Local heightmap created");
@@ -655,7 +655,7 @@ impl SystemController{
         let local_hmap = UncHeightmap::create_from_list(pcl_unc_list.0, pcl_unc_list.1, HMAP_RES)?;
 
         //Update the global uncertainty map
-        self.global_unc_hmap.as_mut()..unwrap().kalman_update_section(local_hmap);
+        self.global_unc_hmap.as_mut().unwrap().kalman_update_section(local_hmap);
 
         Ok(())
     }
