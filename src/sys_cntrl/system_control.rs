@@ -537,7 +537,7 @@ impl SystemController{
                     //Assume other messages are position/orientation instructions
                     _ => {
                                 eprintln!("received pose: {inp:?}");
-                            if !self.parse_pos_ori(inp).is_ok(){
+                            if let Err(e) = self.parse_pos_ori(inp){
                                 eprintln!("pose parse failed: {e:?}");
                             }else{
                                 //Only fire all cameras if the main system has sent a pos string - stops the and doesnt risk file being read while incomplete                      
