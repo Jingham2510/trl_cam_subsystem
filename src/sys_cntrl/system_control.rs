@@ -635,7 +635,7 @@ impl SystemController{
 
     
     //Capture a regular heightmap and send it as part of the global heightmap
-    fn hmap_create_and_place(&mut self, hmap_debug : bool, hmap_cnt: &i32) -> Result<(), anyhow::Error>{
+    fn hmap_create_and_place(&mut self, hmap_debug : bool, hmap_cnt: i32) -> Result<(), anyhow::Error>{
         //Fire all the cameras
         let mut pcl_list = self.async_fire_all()?;
 
