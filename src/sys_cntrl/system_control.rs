@@ -576,7 +576,7 @@ impl SystemController{
                                     let mut mat_string = String::from("");
 
                                     //Iterate thorugh each row
-                                    for row in self.global_unc_hmap.unwrap().variance {
+                                    for row in self.global_unc_hmap.as_ref().unwrap().variance {
                                         let mut row_string = String::new();
 
                                         for cell in row {
