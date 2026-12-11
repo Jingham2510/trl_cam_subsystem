@@ -3327,7 +3327,7 @@ dependencies = [
 [[package]]
 name = "rustgeomapping"
 version = "0.2.33"
-source = "git+https://github.com/Jingham2510/rustgeomapping#ac48984d37b89c0444b34f1517b052f9298ba2c8"
+source = "git+https://github.com/Jingham2510/rustgeomapping#4fa3d97dec81f092a63a827ffe8118e9734b57cf"
 dependencies = [
  "anyhow",
  "chrono",
@@ -5102,7 +5102,7 @@ dependencies = [
 [[package]]
 name = "zed-sdk"
 version = "1.3.0"
-source = "git+https://github.com/Jingham2510/rustgeomapping#ac48984d37b89c0444b34f1517b052f9298ba2c8"
+source = "git+https://github.com/Jingham2510/rustgeomapping#4fa3d97dec81f092a63a827ffe8118e9734b57cf"
 dependencies = [
  "eframe",
  "zed-sdk-sys",
