@@ -557,7 +557,7 @@ impl SystemController{
                             let hmap_to_send = if self.global_hmap.is_some(){
                                 self.global_hmap.unwrap().clone()
                             }else if self.global_unc_hmap.is_some(){
-                                self.global_unc_hmap.hmap.clone()
+                                self.global_unc_hmap.unwrap().hmap.clone()
                             }else{
                                 panic!("Neither heightmap initialised")
                             };
@@ -624,12 +624,12 @@ impl SystemController{
         let local_hmap = Heightmap::create_from_pcl_list_with_res(pcl_list, HMAP_RES)?;
 
         //Slot the heightmap into the global heightmap
-        let hmap_updated = self.global_hmap.update_section(local_hmap.hmap);
+        let hmap_updated = self.global_hmap.unwrap().update_section(local_hmap);
 
         if hmap_debug{
             let fp = format!("../../out/hmap_{}", hmap_cnt);
             local_hmap.save_to_file(&fp);
-            hmap_cnt += 1;
+            *hmap_cnt += 1;
         }
 
 
@@ -654,8 +654,8 @@ impl SystemController{
         //Create the local map with variance
         let local_hmap = UncHeightmap::create_from_list(pcl_unc_list.0, pcl_unc_list.1, HMAP_RES)?;
 
-        //Update the global map
-        self.global_unc_hmap.unwrap().kalman_update_section(local_hmap);
+        //Update the global uncertainty map
+        self.global_unc_hmap.as_mut()..unwrap().kalman_update_section(local_hmap);
 
         Ok(())
     }
