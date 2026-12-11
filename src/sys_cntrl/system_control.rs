@@ -548,7 +548,7 @@ impl SystemController{
                         
                                 //Create a heightmap based on the type of mapping we want to do
                                 if let Some(ref hmap) = self.global_hmap{
-                                self.hmap_create_and_place(HMAP_DEBUG)?;
+                                self.hmap_create_and_place(HMAP_DEBUG, hmap_cnt)?;
                                 info!("Global heightmap updated")
                                 }
 
@@ -635,7 +635,7 @@ impl SystemController{
 
     
     //Capture a regular heightmap and send it as part of the global heightmap
-    fn hmap_create_and_place(&mut self, hmap_debug : bool) -> Result<(), anyhow::Error>{
+    fn hmap_create_and_place(&mut self, hmap_debug : bool, hmap_cnt: &i32) -> Result<(), anyhow::Error>{
         //Fire all the cameras
         let mut pcl_list = self.async_fire_all()?;
 
