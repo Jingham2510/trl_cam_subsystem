@@ -32,6 +32,7 @@ fn main() {
     let log_file = OpenOptions::new()
         .create(true)
         .write(true)
+        .truncate(true)
         .open("../../out/log.log")
         .unwrap();
 
