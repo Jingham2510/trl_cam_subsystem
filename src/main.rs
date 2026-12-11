@@ -5,6 +5,7 @@ use std::time::SystemTime;
 use chrono::DateTime;
 use chrono::offset::Local;
 use rustgeomapping::data_types::heightmap::Heightmap;
+use rustgeomapping::data_types::unc_heightmap::UncHeightmap;
 use std::env;
 
 mod config;
@@ -438,6 +439,40 @@ fn command_handler(mut config_manager : ConfigManager){
                 SystemController::reset_hardware();
             }
 
+
+             ///Test the uncertainty mapping
+            "test" =>{
+
+                match SystemController::start_system_control(&mut config_manager){
+
+                    Ok(mut sys_cntrller) =>{
+
+                        println!("Warming up");
+
+                        //Sleep for two to let the frames start streaming
+                        sleep(Duration::from_secs(2));
+
+                        println!("Firing all");
+
+                        let unc_pcls = sys_cntrller.async_fire_all_kalman()?;
+
+                        println!("Creating uncmap");
+
+                        let uncmap = UncHeightmap::create_from_list(unc_pcls.0, unc_pcls.1, 1.0)?;
+
+                        println!("Saving uncmap");
+
+                        uncmap.hmap.save_to_file("uncmap_test.txt");
+
+
+                    }
+
+                    Err(e) =>{
+                        println!(e)
+                    }
+                }
+
+            }
 
             //Catch all invalid/un=implemented commands
             _ => {println!(">Invalid command - see 'help' for a list of available commands")}
