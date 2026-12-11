@@ -458,7 +458,7 @@ fn command_handler(mut config_manager : ConfigManager){
 
                         println!("Creating uncmap");
 
-                        let uncmap = UncHeightmap::create_from_list(unc_pcls.0, unc_pcls.1, 1.0).unwrap();
+                        let mut uncmap = UncHeightmap::create_from_list(unc_pcls.0, unc_pcls.1, 1.0).unwrap();
 
 
                         println!("Firing all");
