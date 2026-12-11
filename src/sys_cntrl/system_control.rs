@@ -72,7 +72,7 @@ const GLOBAL_HMAP_HEIGHT : usize = (GLOBAL_AREA_HEIGHT / HMAP_RES) as usize;
 
 
 //CURRENT FIRING ORDER 
-//BL->FRONT-BR - DATE: 10/12/26 : JOE
+//FRONT->BL->BR - DATE: 11/12/26 : JOE
 const ZED_INDEX : usize = 1;
 
 
@@ -105,7 +105,7 @@ const BACK_SPOKE_R_TRANSFORM : Matrix4<f32> = matrix![0.5707233365187439, 0.7600
 
 
 
-const T_WORLD_CALIB : [Matrix4<f32>; 3] = [BACK_SPOKE_L_TRANSFORM, FRONT_SPOKE_TRANSFORM, BACK_SPOKE_R_TRANSFORM];
+const T_WORLD_CALIB : [Matrix4<f32>; 3] = [ FRONT_SPOKE_TRANSFORM, BACK_SPOKE_L_TRANSFORM, BACK_SPOKE_R_TRANSFORM];
 
 
 
@@ -131,7 +131,7 @@ const FORCE_TO_BR_CAM : Matrix4<f32> = matrix![-0.7181875496670679, -0.648560504
 0.0, 0.0, 0.0, 1.0;];
 
 
-const T_LC_CAM :[Matrix4<f32>; 3] = [FORCE_TO_BL_CAM,  FORCE_TO_FRONT_CAM, FORCE_TO_BR_CAM];
+const T_LC_CAM :[Matrix4<f32>; 3] = [FORCE_TO_FRONT_CAM, FORCE_TO_BL_CAM,   FORCE_TO_BR_CAM];
 
 
 ///TCP POINT TO FORCE SENSOR POINT TRANSFORM - DEFINED IN THE CURRENT TCP FRAME
@@ -164,7 +164,7 @@ const BR_FINE_TUNE : Matrix4<f32> = matrix![1.0, 0.0, 0.0, 0.0;
                                                0.0, 0.0, 1.0, 0.0;
                                                0.0, 0.0, 0.0, 1.0];
 
-const FINE_TUNES:[Matrix4<f32>; 3] = [BL_FINE_TUNE, FRONT_FINE_TUNE, BR_FINE_TUNE] ;
+const FINE_TUNES:[Matrix4<f32>; 3] = [FRONT_FINE_TUNE, BL_FINE_TUNE,  BR_FINE_TUNE] ;
 
 
 
@@ -173,7 +173,7 @@ const FRONT_SPOKE_CROP : [f32;6] = [-0.5, 0.5, -0.5, 0.5, -999.0, 999.0];
 const BACK_SPOKE_L_CROP : [f32;6] = [-0.5, 0.5, -0.5, 0.5, -999.0, 999.0];
 const BACK_SPOKE_R_CROP : [f32;6] = [-0.5, 0.5, -0.5, 0.5, -999.0, 999.0];
 
-const CROP_LIST : [[f32;6];3] = [BACK_SPOKE_L_CROP, FRONT_SPOKE_CROP, BACK_SPOKE_R_CROP];
+const CROP_LIST : [[f32;6];3] = [FRONT_SPOKE_CROP, BACK_SPOKE_L_CROP,  BACK_SPOKE_R_CROP];
 
 
 impl SystemController{
