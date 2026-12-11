@@ -259,7 +259,7 @@ impl SystemController{
         Ok(SystemController{
             cameras : connected_cams,
             global_hmap : None,
-            global_unc_hmap : Some(global_unmap),
+            global_unc_hmap : Some(global_uncmap),
             curr_pos : [0.0, 0.0, 0.0],
             curr_ori : [0.0, 0.0, 0.0, 0.0]
         })
@@ -364,7 +364,7 @@ impl SystemController{
             match res {
                 Ok((pcl, unc)) => {
                     //println!("pcl captured");
-                    pcl.push(pcl);
+                    pcls.push(pcl);
                     uncs.push(unc);
                 }
                 Err(e) => println!("Capture error! - {e}"),
@@ -517,10 +517,16 @@ impl SystemController{
                         break;
                     }
 
-                    "GLOBAL_SIZE?" =>{                        
-                        let size = format!("{},{}", self.global_hmap.width(), self.global_hmap.height());
+                    "GLOBAL_SIZE?" =>{       
+                        if let Some(hmap) = self.global_hmap{
+                            let size = format!("{},{}", hmap.width(), hmap.height());
+                            stream.send(&size.into_bytes())?;
+                        }else if let Some(uncmap) = self.global_unc_hmap{
+                            let size = format!("{},{}", uncmap.hmap.width(), uncmap.hmap.height());
+                            stream.send(&size.into_bytes())?;
+                        }              
 
-                        stream.send(&size.into_bytes())?;
+                        
                     }
 
                     "CLOSE?" =>{
@@ -536,26 +542,18 @@ impl SystemController{
                             //Only fire all cameras if the main system has sent a pos string - stops the and doesnt risk file being read while incomplete                      
                        
                        
+                            //Create a heightmap based on the type of mapping we want to do
                             if let Some(hmap) = self.global_hmap{
-                               self.hmap_create_and_place(HMAP_DEBUG)?;
+                               self.hmap_create_and_place(HMAP_DEBUG, &mut hmap_cnt)?;
+                               info!("Global heightmap updated")
                             }
 
                             if let Some(uncmap) = self.global_unc_hmap{
-
                                 self.uncmap_create_and_lace(HMAP_DEBUG, false)?;
-
+                                info!("Global uncmap updated")
                             }      
 
-
-                            match hmap_updated{
-                                Ok(_) =>{
-                                    info!("Global heightmap updated");
-                                }
-                                Err(e) =>{
-                                    error!("Failed to update heightmap - {}", e)
-                                }
-                            }
-
+                            
                             let hmap_to_send = if self.global_hmap.is_some(){
                                 self.global_hmap.unwrap().clone()
                             }else if self.global_unc_hmap.is_some(){
@@ -612,15 +610,15 @@ impl SystemController{
 
     
     //Capture a regular heightmap and send it as part of the global heightmap
-    fn hmap_create_and_place(&mut self, hmap_debug : bool) -> Result<(), anyhow::Error>{
+    fn hmap_create_and_place(&mut self, hmap_debug : bool, hmap_cnt : &mut i32) -> Result<(), anyhow::Error>{
         //Fire all the cameras
-        self.async_fire_all()?;
+        let pcl_list = self.async_fire_all()?;
 
         //Crop the point cloud
-        self.standard_crop(&mut pcl_unc_list.0);
+        self.standard_crop(&mut pcl_list);
 
         //Go through each point cloud and transform it to the work space
-        self.workspace_transform(&mut pcl_unc_list.0);    
+        self.workspace_transform(&mut pcl_list);    
 
 
         let local_hmap = Heightmap::create_from_pcl_list_with_res(pcl_list, HMAP_RES)?;
