@@ -568,30 +568,24 @@ impl SystemController{
 
                             //Tell the main system how many pckets there will be 
                             const PACKET_SIZE : usize = 512;
-                            let no_of_packets =bytes.len()/PACKET_SIZE;
+                            let no_of_packets = bytes.len().div_ceil(PACKET_SIZE);
 
-                            stream.send(&format!("{}", no_of_packets).into_bytes())?;
-
+                            stream.send(no_of_packets.to_string().as_bytes())?;
                             info!("Number of packets communicated to host pc");
 
-                            for i in 0..no_of_packets{
-                                if i == no_of_packets{
-                                    stream.send(&bytes[(i*PACKET_SIZE)..])?;
-                                }else{                                                         
-                                    stream.send(&bytes[(i*PACKET_SIZE)..((i*PACKET_SIZE + PACKET_SIZE))])?;
+                            for chunk in bytes.chunks(PACKET_SIZE) {
+                                stream.send(chunk)?;
 
-                                    let mut buf : [u8; 10] = [0;10]; 
-                                    //Wait for packet confirmation
-                                    loop{
-                                        let n = stream.recv(buf.as_mut_slice())?;
-                                        let inp = str::from_utf8(&buf[..n])?;
-                                        if inp == "NEXT"{
-                                            break;
-                                        }
+                                // Wait for packet confirmation
+                                let mut ack = [0u8; 10];
+                                loop {
+                                    let n = stream.recv(&mut ack)?;
+                                    if &ack[..n] == b"NEXT" {
+                                        break;
                                     }
-
                                 }
-                            }
+                            }                            
+                            
 
                             info!("Packets sent");
 
