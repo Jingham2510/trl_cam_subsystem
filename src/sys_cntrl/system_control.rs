@@ -623,14 +623,14 @@ impl SystemController{
 
         let local_hmap = Heightmap::create_from_pcl_list_with_res(pcl_list, HMAP_RES)?;
 
-        //Slot the heightmap into the global heightmap
-        let hmap_updated = self.global_hmap.unwrap().update_section(local_hmap);
-
         if hmap_debug{
             let fp = format!("../../out/hmap_{}", hmap_cnt);
             local_hmap.save_to_file(&fp);
             *hmap_cnt += 1;
         }
+
+        //Slot the heightmap into the global heightmap
+        let hmap_updated = self.global_hmap.unwrap().update_section(local_hmap);
 
 
         info!("Local heightmap created");

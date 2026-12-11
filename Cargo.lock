@@ -3911,7 +3911,6 @@ dependencies = [
  "nalgebra",
  "rusb",
  "rustgeomapping",
- "tokio",
  "tracing",
  "tracing-subscriber",
 ]
