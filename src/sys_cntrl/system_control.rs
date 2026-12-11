@@ -458,12 +458,12 @@ impl SystemController{
 
             pcl.transform_with(&T_world_curr);       
 
-            eprintln!("PCLS transformed");  
-
+            
             
 
         }
 
+        eprintln!("PCLS transformed");  
 
         info!("Pointclouds transformed")
 
@@ -655,11 +655,13 @@ impl SystemController{
         if let Err(e) = local_hmap{
             eprintln!("unc map error : {}", e);
         }else{
-
+            println!("Uncertainty map created");
             //Update the global uncertainty map
             if let Err(e) = self.global_unc_hmap.as_mut().unwrap().kalman_update_section(local_hmap?){
                 eprintln!("map fitting error: {}", e);
-            }       
+            }else{
+                println!("Uncertainty map fit");
+            }
         }
 
 
