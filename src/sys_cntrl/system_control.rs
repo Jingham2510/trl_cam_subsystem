@@ -548,12 +548,12 @@ impl SystemController{
                         
                                 //Create a heightmap based on the type of mapping we want to do
                                 if let Some(ref hmap) = self.global_hmap{
-                                self.hmap_create_and_place(HMAP_DEBUG, &mut hmap_cnt)?;
+                                self.hmap_create_and_place(HMAP_DEBUG)?;
                                 info!("Global heightmap updated")
                                 }
 
                                 if let Some(ref uncmap) = self.global_unc_hmap{
-                                    self.uncmap_create_and_place(HMAP_DEBUG, &mut hmap_cnt)?;
+                                    self.uncmap_create_and_place(HMAP_DEBUG)?;
                                     info!("Global uncmap updated")
                                 }      
 
@@ -618,6 +618,8 @@ impl SystemController{
 
                                 info!("Packets sent");
 
+                                hmap_cnt += 1;
+
                                 self.log_cam_pos_est();
                                 
 
@@ -633,7 +635,7 @@ impl SystemController{
 
     
     //Capture a regular heightmap and send it as part of the global heightmap
-    fn hmap_create_and_place(&mut self, hmap_debug : bool, hmap_cnt : &mut i32) -> Result<(), anyhow::Error>{
+    fn hmap_create_and_place(&mut self, hmap_debug : bool) -> Result<(), anyhow::Error>{
         //Fire all the cameras
         let mut pcl_list = self.async_fire_all()?;
 
@@ -649,7 +651,6 @@ impl SystemController{
         if hmap_debug{
             let fp = format!("../../out/hmap_{}", hmap_cnt);
             local_hmap.save_to_file(&fp);
-            *hmap_cnt += 1;
         }
 
         //Slot the heightmap into the global heightmap
@@ -662,7 +663,7 @@ impl SystemController{
 
     }
 
-    fn uncmap_create_and_place(&mut self, hmap_debug : bool, hmap_cnt : &mut i32) -> Result<(),anyhow::Error>{
+    fn uncmap_create_and_place(&mut self, hmap_debug : bool) -> Result<(),anyhow::Error>{
 
 
         let mut pcl_unc_list = self.async_fire_all_kalman()?;
@@ -684,7 +685,6 @@ impl SystemController{
             //Update the global uncertainty map
             if let Err(e) = self.global_unc_hmap.as_mut().unwrap().kalman_update_section(local_hmap?){
                 eprintln!("map fitting error: {}", e);
-                *hmap_cnt += 1;
             }else{
                 println!("Uncertainty map fit");
             }
