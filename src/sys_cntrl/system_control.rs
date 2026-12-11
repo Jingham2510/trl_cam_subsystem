@@ -139,7 +139,7 @@ const T_LC_CAM :[Matrix4<f32>; 3] = [FORCE_TO_BL_CAM,   FORCE_TO_BR_CAM, FORCE_T
 /// MEASURE FROM THE FORCE SENSOR TO TCP DO NOT MATCH THE TCP SPECIFIED IN RAPID
 const T_STCP_LC : Matrix4<f32> = matrix![1.0, 0.0, 0.0, 0.0;
                                                             0.0, 1.0, 0.0, 0.0;
-                                                            0.0, 0.0, 1.0, 0.45;
+                                                            0.0, 0.0, 1.0, 0.35;
                                                             0.0, 0.0, 0.0, 1.0];
 
 const T_NOTOOL_LC: Matrix4<f32> =  matrix![1.0, 0.0, 0.0, 0.0;
@@ -426,7 +426,7 @@ impl SystemController{
 
             let tcp_at_calib = Translation3::from(calib_pos_m).to_homogeneous() * q_calib.to_homogeneous();
         
-            let cam_at_calib =   tcp_at_calib *  T_NOTOOL_LC   *  T_LC_CAM[i];
+            let cam_at_calib =   tcp_at_calib *  T_STCP_LC   *  T_LC_CAM[i];
 
 
         
@@ -438,7 +438,7 @@ impl SystemController{
 
 
             let tcp_at_curr = Translation3::from(curr_pos_m).to_homogeneous() * q_curr.to_homogeneous();
-            let cam_at_curr = tcp_at_curr *  T_NOTOOL_LC  *  T_LC_CAM[i];
+            let cam_at_curr = tcp_at_curr *  T_STCP_LC   *  T_LC_CAM[i];
 
             //Calculate the transformation from the calibration frame to the current camera frame
             let T_calib_curr= cam_at_calib.try_inverse().unwrap() * cam_at_curr;
