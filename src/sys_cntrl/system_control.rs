@@ -552,7 +552,7 @@ impl SystemController{
                                 }
 
                                 if let Some(ref uncmap) = self.global_unc_hmap{
-                                    self.uncmap_create_and_place(HMAP_DEBUG, false)?;
+                                    self.uncmap_create_and_place(HMAP_DEBUG, &mut hmap_cnt)?;
                                     info!("Global uncmap updated")
                                 }      
 
@@ -562,9 +562,33 @@ impl SystemController{
                                     self.global_hmap.as_ref().unwrap().clone()
                                 }else if self.global_unc_hmap.is_some(){
                                     self.global_unc_hmap.as_ref().unwrap().hmap.clone()
+
                                 }else{
                                     panic!("Neither heightmap initialised")
                                 };
+
+                                if true{
+                                    //Save the uncertainty map variance map locally
+                                    let var_fp = format!("../../out/varmap_{}.txt", hmap_cnt);
+                                    let mut file = File::create(var_fp)?;
+
+                                    let mut mat_string = String::from("");
+
+                                    //Iterate thorugh each row
+                                    for row in self.global_unc_hmap.unwrap().variance {
+                                        let mut row_string = String::new();
+
+                                        for cell in row {
+                                            row_string.push_str(&format!("{},", cell));
+                                        }
+
+                                        row_string.push('\n');
+
+                                        mat_string.push_str(&row_string);
+                                    }
+
+                                    file.write_all(mat_string.as_bytes())?;
+                                }
 
                                 let flattened_cells = hmap_to_send.get_flattened_cells()?;                            
                                 //Turn the list of floats into a list of bytes
@@ -637,7 +661,7 @@ impl SystemController{
 
     }
 
-    fn uncmap_create_and_place(&mut self, hmap_debug : bool, var_debug : bool) -> Result<(),anyhow::Error>{
+    fn uncmap_create_and_place(&mut self, hmap_debug : bool, hmap_cnt : &mut i32) -> Result<(),anyhow::Error>{
 
 
         let mut pcl_unc_list = self.async_fire_all_kalman()?;
@@ -659,6 +683,7 @@ impl SystemController{
             //Update the global uncertainty map
             if let Err(e) = self.global_unc_hmap.as_mut().unwrap().kalman_update_section(local_hmap?){
                 eprintln!("map fitting error: {}", e);
+                *hmap_cnt += 1;
             }else{
                 println!("Uncertainty map fit");
             }
