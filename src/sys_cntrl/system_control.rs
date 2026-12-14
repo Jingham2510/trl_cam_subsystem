@@ -665,19 +665,13 @@ impl SystemController{
 
 
         //Create a heightmap based on the type of mapping we want to do
-        let local_map : Option<Heightmap> = {            
-            
-            if let Some(ref hmap) = self.global_hmap{
-                local_map = Option::from(self.hmap_create()?);
-            
-            }
-            if let Some(ref uncmap) = self.global_unc_hmap{
+        let local_map : Option<Heightmap> = if self.global_hmap.is_some(){
+                Option::from(self.hmap_create()?)
+        }else{
                 let uncmap = self.uncmap_create()?;
-                local_map = Option::from(uncmap.hmap);
-            }             
-            None
-
+                Option::from(uncmap.hmap)
         };
+
 
         if local_map.is_none(){
             bail!("No map created")
