@@ -504,6 +504,10 @@ impl SystemController{
              }
         }
 
+
+        //Make sure that at least one map exists (but not both)
+        assert!(!self.global_hmap.is_none() ^ !self.global_unc_hmap.is_none());
+
        
         
         //Do until main system instructs to stop
@@ -545,8 +549,6 @@ impl SystemController{
                                 eprintln!("pose parse failed: {e:?}");
                             }else{
 
-                                //Make sure that at least one map exists
-                                assert!(!self.global_hmap.is_none() && !self.global_unc_hmap.is_none());
                                
                                 //self.send_global(&mut stream, HMAP_DEBUG, hmap_cnt)?;
 
