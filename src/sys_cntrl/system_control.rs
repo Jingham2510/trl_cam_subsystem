@@ -683,14 +683,14 @@ impl SystemController{
         //Send the bounds of the local map
         let local_map = local_map.unwrap();
         let bnds_str = format!("{},{},{},{}", local_map.lower_coord_bounds()[0], local_map.lower_coord_bounds()[1], local_map.upper_coord_bounds()[0], local_map.upper_coord_bounds()[1]);
-        eprintln!("Sending local bounds");
+        //eprintln!("Sending local bounds");
         stream.send(&bnds_str.into_bytes());
-        eprintln!("Sent local bounds");
+        //eprintln!("Sent local bounds");
 
         //Send the width and height of the local map
         let size = format!("{},{}", local_map.width(), local_map.height());
         stream.send(&size.into_bytes())?;
-        eprintln!("Sent local map size");
+        //eprintln!("Sent local map size");
           
 
 
@@ -699,8 +699,6 @@ impl SystemController{
         //Turn the list of floats into a list of bytes
         let bytes : Vec<u8> = flattened_cells.into_iter().flat_map(|i| i.to_be_bytes()).collect();
         eprintln!("Local map flattened into bytes: {:#?}", Instant::now());
-
-
 
         //Tell the main system how many pckets there will be 
         const PACKET_SIZE : usize = 512;
