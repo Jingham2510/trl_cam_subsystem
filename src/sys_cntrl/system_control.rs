@@ -695,6 +695,12 @@ impl SystemController{
 
 
         let flattened_cells = local_map.get_flattened_cells()?;  
+
+        for cell in flattened_cells{
+            if !cell.is_nan(){
+                println!("NON NAN");
+            }
+        }
                                     
         //Turn the list of floats into a list of bytes
         let bytes : Vec<u8> = flattened_cells.into_iter().flat_map(|i| i.to_be_bytes()).collect();
