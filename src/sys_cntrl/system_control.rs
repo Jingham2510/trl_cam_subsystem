@@ -696,7 +696,7 @@ impl SystemController{
 
         let flattened_cells = local_map.get_flattened_cells()?;  
 
-        for cell in flattened_cells{
+        for cell in &flattened_cells{
             if !cell.is_nan(){
                 println!("NON NAN");
             }
