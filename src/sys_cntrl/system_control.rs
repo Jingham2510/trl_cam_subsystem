@@ -668,15 +668,13 @@ impl SystemController{
         let local_map : Option<Heightmap> = {            
             
             if let Some(ref hmap) = self.global_hmap{
-                Option::from(self.hmap_create()?);
+                local_map = Option::from(self.hmap_create()?);
             
             }
             if let Some(ref uncmap) = self.global_unc_hmap{
                 let uncmap = self.uncmap_create()?;
-                Option::from(uncmap.hmap);
-            }  
-
-            
+                local_map = Option::from(uncmap.hmap);
+            }             
             None
 
         };
