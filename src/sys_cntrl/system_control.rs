@@ -596,7 +596,7 @@ impl SystemController{
                                                           
                                 //Turn the list of floats into a list of bytes
                                 let bytes : Vec<u8> = flattened_cells.into_iter().flat_map(|i| i.to_be_bytes()).collect();
-                                eprintln!("Map flattened into bytes: {}", Instant::now());
+                                eprintln!("Map flattened into bytes: {:#?}", Instant::now());
 
                                 //Tell the main system how many pckets there will be 
                                 const PACKET_SIZE : usize = 512;
@@ -618,7 +618,7 @@ impl SystemController{
                                     }
                                 }                            
                                 
-                                eprintln!("Map sent: {}", Instant::now());
+                                eprintln!("Map sent: {:#?}", Instant::now());
                                 info!("Packets sent");
 
                                 hmap_cnt += 1;
@@ -640,21 +640,21 @@ impl SystemController{
     //Capture a regular heightmap and send it as part of the global heightmap
     fn hmap_create_and_place(&mut self, hmap_debug : bool, hmap_cnt: i32) -> Result<(), anyhow::Error>{
         
-        eprintln!("Firing cams: {}", Instant::now());
+        eprintln!("Firing cams: {:#?}", Instant::now());
         //Fire all the cameras
         let mut pcl_list = self.async_fire_all()?;
-        eprintln!("Cams fired: {}", Instant::now());
+        eprintln!("Cams fired: {:#?}", Instant::now());
 
         //Crop the point cloud
         self.standard_crop(&mut pcl_list);
 
         //Go through each point cloud and transform it to the work space
         self.workspace_transform(&mut pcl_list);    
-        eprintln!("PCLS transformed: {}", Instant::now());
+        eprintln!("PCLS transformed: {:#?}", Instant::now());
 
 
         let local_hmap = Heightmap::create_from_pcl_list_with_res(pcl_list, HMAP_RES)?;
-        eprintln!("Heightmap created {}", Instant::now());
+        eprintln!("Heightmap created {:#?}", Instant::now());
 
         if hmap_debug{
             let fp = format!("../../out/hmap_{}", hmap_cnt);
@@ -663,7 +663,7 @@ impl SystemController{
 
         //Slot the heightmap into the global heightmap
         self.global_hmap.as_mut().unwrap().update_section(local_hmap)?;
-        eprintln!("Heightmap updated {}", Instant::now());
+        eprintln!("Heightmap updated {:#?}", Instant::now());
 
 
         info!("Local heightmap created");
@@ -675,7 +675,7 @@ impl SystemController{
     fn uncmap_create_and_place(&mut self, hmap_debug : bool) -> Result<(),anyhow::Error>{
 
 
-        eprintln!("Firing cams with variance: {}", Instant::now());
+        eprintln!("Firing cams with variance: {:#?}", Instant::now());
         let mut pcl_unc_list = self.async_fire_all_kalman()?;
 
         //Crop the point cloud
@@ -683,12 +683,12 @@ impl SystemController{
 
         //Go through each point cloud and transform it to the work space
         self.workspace_transform(&mut pcl_unc_list.0);  
-        eprintln!("PCLS transformed: {}", Instant::now());
+        eprintln!("PCLS transformed: {:#?}", Instant::now());
 
 
         //Create the local map with variance
         let local_hmap = UncHeightmap::create_from_list(pcl_unc_list.0, pcl_unc_list.1, HMAP_RES);
-        eprintln!("Unc map created: {}", Instant::now());
+        eprintln!("Unc map created: {:#?}", Instant::now());
 
         if let Err(e) = local_hmap{
             eprintln!("unc map error : {}", e);
@@ -698,7 +698,7 @@ impl SystemController{
             if let Err(e) = self.global_unc_hmap.as_mut().unwrap().kalman_update_section(local_hmap?){
                 eprintln!("map fitting error: {}", e);
             }else{
-                eprintln!("Unc map fit: {}", Instant::now());
+                eprintln!("Unc map fit: {:#?}", Instant::now());
             }
         }
 
