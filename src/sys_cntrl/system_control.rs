@@ -548,7 +548,7 @@ impl SystemController{
                                 //Make sure that at least one map exists
                                 assert!(!self.global_hmap.is_none() && !self.global_unc_hmap.is_none());
                                
-                                //self.send_global(&mut stream, HMAP_DEBUG)?;
+                                //self.send_global(&mut stream, HMAP_DEBUG, hmap_cnt)?;
 
                                 self.send_local(&mut stream, HMAP_DEBUG);
 
@@ -666,14 +666,15 @@ impl SystemController{
         let local_map : Option<Heightmap> = {            
             
             if let Some(ref hmap) = self.global_hmap{
-                self.hmap_create()?.into()
+                Option::from(self.hmap_create()?);
             
             }
             if let Some(ref uncmap) = self.global_unc_hmap{
                 let uncmap = self.uncmap_create()?;
-
-                uncmap.hmap.into()
+                Option::from(uncmap.hmap);
             }  
+
+            
             None
 
         };
@@ -734,18 +735,18 @@ impl SystemController{
 
     }
 
-    fn send_global(&mut self, stream : &mut UdpSocket, hmap_debug : bool) -> Result<(), anyhow::Error>{
+    fn send_global(&mut self, stream : &mut UdpSocket, hmap_debug : bool, hmap_cnt : i32) -> Result<(), anyhow::Error>{
          //Only fire all cameras if the main system has sent a pos string - stops the and doesnt risk file being read while incomplete                      
         eprintln!("Building map...");
 
         //Create a heightmap based on the type of mapping we want to do
         if let Some(ref hmap) = self.global_hmap{
-        self.hmap_create_and_place(HMAP_DEBUG, hmap_cnt)?;
+        self.hmap_create_and_place(hmap_debug, hmap_cnt)?;
         info!("Global heightmap updated")
         }
 
         if let Some(ref uncmap) = self.global_unc_hmap{
-            self.uncmap_create_and_place(HMAP_DEBUG)?;
+            self.uncmap_create_and_place(hmap_debug)?;
             info!("Global uncmap updated")
         }      
 
