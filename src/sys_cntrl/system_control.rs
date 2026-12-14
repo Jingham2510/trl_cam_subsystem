@@ -641,12 +641,26 @@ impl SystemController{
 
       let local_hmap = self.uncmap_create();
 
+
+        //To calculate the tool point in the world space
+        // Transform TCP -> Calibrated space ->  workspace
+        let [x_centre, y_centre] = {
+
+            //Can be hand tuned? - or could be calculated using the calibration bits?
+            const X_OFFSET : f32 = 0.0;
+            const Y_OFFSET : f32 = 0.0;
+
+            [self.curr_pos[0] - X_OFFSET, self.curr_pos[1] - Y_OFFSET]
+
+            
+        };
+
         if let Err(e) = local_hmap{
             eprintln!("unc map error : {}", e);
         }else{
             println!("Uncertainty map created");
             //Update the global uncertainty map
-            if let Err(e) = self.global_unc_hmap.as_mut().unwrap().kalman_update_section(local_hmap?){
+            if let Err(e) = self.global_unc_hmap.as_mut().unwrap().kalman_update_section(local_hmap?, x_centre, y_centre){
                 eprintln!("map fitting error: {}", e);
             }else{
                 eprintln!("Unc map fit: {:#?}", Instant::now());
