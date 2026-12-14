@@ -171,9 +171,9 @@ const FINE_TUNES:[Matrix4<f32>; 3] = [BL_FINE_TUNE,  BR_FINE_TUNE, FRONT_FINE_TU
 
 
 //Default croppings for each camera
-const FRONT_SPOKE_CROP : [f32;6] = [-0.5, 0.5, -0.5, 0.5, -999.0, 999.0];
-const BACK_SPOKE_L_CROP : [f32;6] = [-0.5, 0.5, -0.5, 0.5, -999.0, 999.0];
-const BACK_SPOKE_R_CROP : [f32;6] = [-0.5, 0.5, -0.5, 0.5, -999.0, 999.0];
+const FRONT_SPOKE_CROP : [f32;6] = [-0.3, 0.3, -0.3, 0.3, -1.0, 1.0];
+const BACK_SPOKE_L_CROP : [f32;6] = [-0.3, 0.3, -0.3, 0.3, -1.0, 1.0];
+const BACK_SPOKE_R_CROP : [f32;6] = [-0.3, 0.3, -0.3, 0.3, -1.0, 1.0];
 
 const CROP_LIST : [[f32;6];3] = [BACK_SPOKE_L_CROP,  BACK_SPOKE_R_CROP, FRONT_SPOKE_CROP];
 
