@@ -685,13 +685,13 @@ impl SystemController{
             bail!("No map created")
         }
 
-        eprintln!("Map ready");
-        
+        eprintln!("Map ready");       
 
         
         //Send the bounds of the local map
         let local_map = local_map.unwrap();
         let bnds_str = format!("{},{},{},{}", local_map.lower_coord_bounds()[0], local_map.lower_coord_bounds()[1], local_map.upper_coord_bounds()[0], local_map.upper_coord_bounds()[1]);
+        eprintln!("Sending local bounds");
         stream.send(&bnds_str.into_bytes());
         eprintln!("Sent local bounds");
 
