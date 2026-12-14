@@ -550,9 +550,9 @@ impl SystemController{
                             }else{
 
                                
-                                //self.send_global(&mut stream, HMAP_DEBUG, hmap_cnt)?;
+                                self.send_global(&mut stream, HMAP_DEBUG, hmap_cnt)?;
 
-                                self.send_local(&mut stream, HMAP_DEBUG);
+                                //self.send_local(&mut stream, HMAP_DEBUG);
 
                                 hmap_cnt += 1;
 
@@ -572,7 +572,7 @@ impl SystemController{
     ///Create a local heightmap 
     fn hmap_create(&mut self) -> Result<Heightmap, anyhow::Error>{
          
-        eprintln!("Firing cams: {:#?}", Instant::now());
+        //eprintln!("Firing cams: {:#?}", Instant::now());
         //Fire all the cameras
         let mut pcl_list = self.async_fire_all()?;
         eprintln!("Cams fired: {:#?}", Instant::now());
@@ -616,7 +616,7 @@ impl SystemController{
     ///Create the local uncertainty map
     fn uncmap_create(&mut self) -> Result<UncHeightmap, anyhow::Error>{
 
-        eprintln!("Firing cams with variance: {:#?}", Instant::now());
+        //eprintln!("Firing cams with variance: {:#?}", Instant::now());
         let mut pcl_unc_list = self.async_fire_all_kalman()?;
 
         //Crop the point cloud
@@ -696,11 +696,6 @@ impl SystemController{
 
         let flattened_cells = local_map.get_flattened_cells()?;  
 
-        for cell in &flattened_cells{
-            if !cell.is_nan(){
-                println!("NON NAN");
-            }
-        }
                                     
         //Turn the list of floats into a list of bytes
         let bytes : Vec<u8> = flattened_cells.into_iter().flat_map(|i| i.to_be_bytes()).collect();
