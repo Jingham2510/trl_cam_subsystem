@@ -544,82 +544,13 @@ impl SystemController{
                             if let Err(e) = self.parse_pos_ori(inp){
                                 eprintln!("pose parse failed: {e:?}");
                             }else{
-                                //Only fire all cameras if the main system has sent a pos string - stops the and doesnt risk file being read while incomplete                      
-                                eprintln!("Building map...");
-                        
-                                //Create a heightmap based on the type of mapping we want to do
-                                if let Some(ref hmap) = self.global_hmap{
-                                self.hmap_create_and_place(HMAP_DEBUG, hmap_cnt)?;
-                                info!("Global heightmap updated")
-                                }
 
-                                if let Some(ref uncmap) = self.global_unc_hmap{
-                                    self.uncmap_create_and_place(HMAP_DEBUG)?;
-                                    info!("Global uncmap updated")
-                                }      
+                                //Make sure that at least one map exists
+                                assert!(!self.global_hmap.is_none() && !self.global_unc_hmap.is_none());
+                               
+                                //self.send_global(&mut stream, HMAP_DEBUG)?;
 
-                                eprintln!("Map ready");
-                                
-                                let hmap_to_send = if self.global_hmap.is_some(){
-                                    self.global_hmap.as_ref().unwrap().clone()
-                                }else if self.global_unc_hmap.is_some(){
-                                    self.global_unc_hmap.as_ref().unwrap().hmap.clone()
-
-                                }else{
-                                    panic!("Neither heightmap initialised")
-                                };
-
-                                if false{
-                                    //Save the uncertainty map variance map locally
-                                    let var_fp = format!("../../out/varmap_{}.txt", hmap_cnt);
-                                    let mut file = File::create(var_fp)?;
-
-                                    let mut mat_string = String::from("");
-
-                                    //Iterate thorugh each row
-                                    for row in &self.global_unc_hmap.as_ref().unwrap().variance {
-                                        let mut row_string = String::new();
-
-                                        for cell in row {
-                                            row_string.push_str(&format!("{},", cell));
-                                        }
-
-                                        row_string.push('\n');
-
-                                        mat_string.push_str(&row_string);
-                                    }
-
-                                    file.write_all(mat_string.as_bytes())?;
-                                }
-
-                                let flattened_cells = hmap_to_send.get_flattened_cells()?;  
-                                                          
-                                //Turn the list of floats into a list of bytes
-                                let bytes : Vec<u8> = flattened_cells.into_iter().flat_map(|i| i.to_be_bytes()).collect();
-                                eprintln!("Map flattened into bytes: {:#?}", Instant::now());
-
-                                //Tell the main system how many pckets there will be 
-                                const PACKET_SIZE : usize = 512;
-                                let no_of_packets = bytes.len().div_ceil(PACKET_SIZE);
-
-                                stream.send(no_of_packets.to_string().as_bytes())?;
-                                info!("Number of packets communicated to host pc");
-
-                                for chunk in bytes.chunks(PACKET_SIZE) {
-                                    stream.send(chunk)?;
-
-                                    // Wait for packet confirmation
-                                    let mut ack = [0u8; 10];
-                                    loop {
-                                        let n = stream.recv(&mut ack)?;
-                                        if &ack[..n] == b"NEXT" {
-                                            break;
-                                        }
-                                    }
-                                }                            
-                                
-                                eprintln!("Map sent: {:#?}", Instant::now());
-                                info!("Packets sent");
+                                self.send_local(&mut stream, HMAP_DEBUG);
 
                                 hmap_cnt += 1;
 
@@ -636,10 +567,9 @@ impl SystemController{
             Ok(())
         }
 
-    
-    //Capture a regular heightmap and send it as part of the global heightmap
-    fn hmap_create_and_place(&mut self, hmap_debug : bool, hmap_cnt: i32) -> Result<(), anyhow::Error>{
-        
+    ///Create a local heightmap 
+    fn hmap_create(&mut self) -> Result<Heightmap, anyhow::Error>{
+         
         eprintln!("Firing cams: {:#?}", Instant::now());
         //Fire all the cameras
         let mut pcl_list = self.async_fire_all()?;
@@ -655,6 +585,15 @@ impl SystemController{
 
         let local_hmap = Heightmap::create_from_pcl_list_with_res(pcl_list, HMAP_RES)?;
         eprintln!("Heightmap created {:#?}", Instant::now());
+
+        Ok(local_hmap)
+    }
+
+
+    //Capture a regular heightmap and send it as part of the global heightmap
+    fn hmap_create_and_place(&mut self, hmap_debug : bool, hmap_cnt: i32) -> Result<(), anyhow::Error>{
+       
+       let local_hmap = self.hmap_create()?;
 
         if hmap_debug{
             let fp = format!("../../out/hmap_{}", hmap_cnt);
@@ -672,8 +611,8 @@ impl SystemController{
 
     }
 
-    fn uncmap_create_and_place(&mut self, hmap_debug : bool) -> Result<(),anyhow::Error>{
-
+    ///Create the local uncertainty map
+    fn uncmap_create(&mut self) -> Result<UncHeightmap, anyhow::Error>{
 
         eprintln!("Firing cams with variance: {:#?}", Instant::now());
         let mut pcl_unc_list = self.async_fire_all_kalman()?;
@@ -687,8 +626,18 @@ impl SystemController{
 
 
         //Create the local map with variance
-        let local_hmap = UncHeightmap::create_from_list(pcl_unc_list.0, pcl_unc_list.1, HMAP_RES);
+        let local_hmap = UncHeightmap::create_from_list(pcl_unc_list.0, pcl_unc_list.1, HMAP_RES)?;
         eprintln!("Unc map created: {:#?}", Instant::now());
+
+        Ok(local_hmap)
+        
+    }
+
+    ///Create the locla uncertainty map and insert it into the global map
+    fn uncmap_create_and_place(&mut self, hmap_debug : bool) -> Result<(),anyhow::Error>{
+
+
+      let local_hmap = self.uncmap_create();
 
         if let Err(e) = local_hmap{
             eprintln!("unc map error : {}", e);
@@ -702,6 +651,166 @@ impl SystemController{
             }
         }
 
+        Ok(())
+    }
+
+
+
+    ///Send the host machine the local heightmap change
+    fn send_local(&mut self, stream : &UdpSocket, hmap_debug : bool) -> Result<(), anyhow::Error>{
+
+        eprintln!("Sending local map");
+
+
+        //Create a heightmap based on the type of mapping we want to do
+        let local_map : Option<Heightmap> = {            
+            
+            if let Some(ref hmap) = self.global_hmap{
+                self.hmap_create()?.into()
+            
+            }
+            if let Some(ref uncmap) = self.global_unc_hmap{
+                let uncmap = self.uncmap_create()?;
+
+                uncmap.hmap.into()
+            }  
+            None
+
+        };
+
+        if local_map.is_none(){
+            bail!("No map created")
+        }
+
+        eprintln!("Map ready");
+        
+
+        
+        //Send the bounds of the local map
+        let local_map = local_map.unwrap();
+        let bnds_str = format!("{},{},{},{}", local_map.lower_coord_bounds()[0], local_map.lower_coord_bounds()[1], local_map.upper_coord_bounds()[0], local_map.upper_coord_bounds()[1]);
+        stream.send(&bnds_str.into_bytes());
+        eprintln!("Sent local bounds");
+
+        //Send the width and height of the local map
+        let size = format!("{},{}", local_map.width(), local_map.height());
+        stream.send(&size.into_bytes())?;
+        eprintln!("Sent local map size");
+          
+
+
+        let flattened_cells = local_map.get_flattened_cells()?;  
+                                    
+        //Turn the list of floats into a list of bytes
+        let bytes : Vec<u8> = flattened_cells.into_iter().flat_map(|i| i.to_be_bytes()).collect();
+        eprintln!("Local map flattened into bytes: {:#?}", Instant::now());
+
+
+
+        //Tell the main system how many pckets there will be 
+        const PACKET_SIZE : usize = 512;
+        let no_of_packets = bytes.len().div_ceil(PACKET_SIZE);
+
+        stream.send(no_of_packets.to_string().as_bytes())?;
+        info!("Number of packets communicated to host pc");
+
+        for chunk in bytes.chunks(PACKET_SIZE) {
+            stream.send(chunk)?;
+
+            // Wait for packet confirmation
+            let mut ack = [0u8; 10];
+            loop {
+                let n = stream.recv(&mut ack)?;
+                if &ack[..n] == b"NEXT" {
+                    break;
+                }
+            }
+        }                            
+        
+        eprintln!("Map sent: {:#?}", Instant::now());
+        info!("Packets sent");
+
+        Ok(())
+
+    }
+
+    fn send_global(&mut self, stream : &mut UdpSocket, hmap_debug : bool) -> Result<(), anyhow::Error>{
+         //Only fire all cameras if the main system has sent a pos string - stops the and doesnt risk file being read while incomplete                      
+        eprintln!("Building map...");
+
+        //Create a heightmap based on the type of mapping we want to do
+        if let Some(ref hmap) = self.global_hmap{
+        self.hmap_create_and_place(HMAP_DEBUG, hmap_cnt)?;
+        info!("Global heightmap updated")
+        }
+
+        if let Some(ref uncmap) = self.global_unc_hmap{
+            self.uncmap_create_and_place(HMAP_DEBUG)?;
+            info!("Global uncmap updated")
+        }      
+
+        eprintln!("Map ready");
+        
+        let hmap_to_send = if self.global_hmap.is_some(){
+            self.global_hmap.as_ref().unwrap().clone()
+        }else if self.global_unc_hmap.is_some(){
+            self.global_unc_hmap.as_ref().unwrap().hmap.clone()
+
+        }else{
+            panic!("Neither heightmap initialised")
+        };
+
+        if false{
+            //Save the uncertainty map variance map locally
+            let var_fp = format!("../../out/varmap_{}.txt", hmap_cnt);
+            let mut file = File::create(var_fp)?;
+
+            let mut mat_string = String::from("");
+
+            //Iterate thorugh each row
+            for row in &self.global_unc_hmap.as_ref().unwrap().variance {
+                let mut row_string = String::new();
+
+                for cell in row {
+                    row_string.push_str(&format!("{},", cell));
+                }
+
+                row_string.push('\n');
+
+                mat_string.push_str(&row_string);
+            }
+
+            file.write_all(mat_string.as_bytes())?;
+        }
+
+        let flattened_cells = hmap_to_send.get_flattened_cells()?;  
+                                    
+        //Turn the list of floats into a list of bytes
+        let bytes : Vec<u8> = flattened_cells.into_iter().flat_map(|i| i.to_be_bytes()).collect();
+        eprintln!("Map flattened into bytes: {:#?}", Instant::now());
+
+        //Tell the main system how many pckets there will be 
+        const PACKET_SIZE : usize = 512;
+        let no_of_packets = bytes.len().div_ceil(PACKET_SIZE);
+
+        stream.send(no_of_packets.to_string().as_bytes())?;
+        info!("Number of packets communicated to host pc");
+
+        for chunk in bytes.chunks(PACKET_SIZE) {
+            stream.send(chunk)?;
+
+            // Wait for packet confirmation
+            let mut ack = [0u8; 10];
+            loop {
+                let n = stream.recv(&mut ack)?;
+                if &ack[..n] == b"NEXT" {
+                    break;
+                }
+            }
+        }                            
+        
+        eprintln!("Map sent: {:#?}", Instant::now());
+        info!("Packets sent");
 
         Ok(())
     }
