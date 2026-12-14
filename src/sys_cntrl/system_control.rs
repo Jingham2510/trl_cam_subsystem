@@ -754,7 +754,7 @@ impl SystemController{
             panic!("Neither heightmap initialised")
         };
 
-        if false{
+        if true{
             //Save the uncertainty map variance map locally
             let var_fp = format!("../../out/varmap_{}.txt", hmap_cnt);
             let mut file = File::create(var_fp)?;
