@@ -647,8 +647,13 @@ impl SystemController{
         let [x_centre, y_centre] = {
 
             //Hand tuned to manual top-left corner
-            const X_OFFSET : f32 = -51.29;
-            const Y_OFFSET : f32 = 2556.46;
+            //----based on manual corner setting
+            //const X_OFFSET : f32 = -51.29;
+            //const Y_OFFSET : f32 = 2556.46;
+
+            //Hand tuned
+            const X_OFFSET : f32 = -75.0;
+            const Y_OFFSET : f32 = 2600.0;
 
             [self.curr_pos[0] - X_OFFSET, Y_OFFSET - self.curr_pos[1]]
 
