@@ -646,11 +646,11 @@ impl SystemController{
         // Transform TCP -> Calibrated space ->  workspace
         let [x_centre, y_centre] = {
 
-            //Can be hand tuned? - or could be calculated using the calibration bits?
-            const X_OFFSET : f32 = 0.0;
-            const Y_OFFSET : f32 = 0.0;
+            //Hand tuned to manual top-left corner
+            const X_OFFSET : f32 = -51.29;
+            const Y_OFFSET : f32 = 2556.46;
 
-            [self.curr_pos[0] - X_OFFSET, self.curr_pos[1] - Y_OFFSET]
+            [self.curr_pos[0] - X_OFFSET, Y_OFFSET - self.curr_pos[1]]
 
             
         };
