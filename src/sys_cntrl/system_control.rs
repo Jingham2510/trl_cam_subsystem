@@ -253,7 +253,7 @@ impl SystemController{
         */
 
         let mut global_uncmap = UncHeightmap::new(GLOBAL_HMAP_WIDTH, GLOBAL_HMAP_HEIGHT);
-        global_uncmap.hmap.set_lower_coord_bounds([-0.1, -0.1]);
+        global_uncmap.hmap.set_lower_coord_bounds([0.0, 0.0]);
         global_uncmap.hmap.set_upper_coord_bounds([1.0, 1.0]);
         global_uncmap.hmap.set_all_cells(f32::NAN);
 
