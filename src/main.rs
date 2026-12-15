@@ -441,16 +441,13 @@ fn command_handler(mut config_manager : ConfigManager){
             }
 
 
-            
-                    Err(e) =>{
-                        println!("{}", e)
-                    }
-                }
-
-            }
+                
+           
 
             //Catch all invalid/un=implemented commands
             _ => {println!(">Invalid command - see 'help' for a list of available commands")}
+
+             }
 
     }
 }
@@ -460,4 +457,4 @@ fn command_handler(mut config_manager : ConfigManager){
 
   
 
-}
+
