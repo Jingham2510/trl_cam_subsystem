@@ -441,42 +441,7 @@ fn command_handler(mut config_manager : ConfigManager){
             }
 
 
-             ///Test the uncertainty mapping
-            "test" =>{
-
-                match SystemController::start_system_control(&mut config_manager){
-
-                    Ok(mut sys_cntrller) =>{
-
-                        println!("Warming up");
-
-                        //Sleep for two to let the frames start streaming
-                        sleep(Duration::from_secs(2));
-
-                        println!("Firing all");
-
-                        let unc_pcls = sys_cntrller.async_fire_all_kalman().unwrap();
-
-                        println!("Creating uncmap");
-
-                        let mut uncmap = UncHeightmap::create_from_list(unc_pcls.0, unc_pcls.1, 1.0).unwrap();
-
-
-                        println!("Firing all");
-
-                        let unc_pcls = sys_cntrller.async_fire_all_kalman().unwrap();
-
-                        let uncmap2 = UncHeightmap::create_from_list(unc_pcls.0, unc_pcls.1, 1.0).unwrap();
-
-                        uncmap.kalman_update_section(uncmap2).unwrap();
-
-                        println!("Saving uncmap");
-
-                        uncmap.hmap.save_to_file("../../out/uncmap_test.txt");
-
-
-                    }
-
+            
                     Err(e) =>{
                         println!("{}", e)
                     }
